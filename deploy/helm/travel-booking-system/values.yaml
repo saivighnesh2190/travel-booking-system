@@ -1,0 +1,74 @@
+mysql:
+  image: mysql:8.0
+  storage: 5Gi
+  rootPassword: changeme
+  database: travel_booking
+
+backend:
+  image: your-dockerhub-username/travel-booking-backend:latest
+  replicas: 2
+  port: 8080
+  containerPort: 8080
+  nodePort: null
+  resources:
+    limits:
+      cpu: 500m
+      memory: 1Gi
+    requests:
+      cpu: 250m
+      memory: 512Mi
+  env:
+    datasourceHost: mysql
+    datasourcePort: 3306
+    datasourceUsername: root
+    datasourcePassword: changeme
+    datasourceDatabase: travel_booking
+    imageFolderPath: /data/images
+  livenessProbe:
+    path: /actuator/health/liveness
+    port: 8080
+  readinessProbe:
+    path: /actuator/health/readiness
+    port: 8080
+  serviceAccountName: ""
+
+frontend:
+  image: your-dockerhub-username/travel-booking-frontend:latest
+  replicas: 2
+  port: 80
+  containerPort: 80
+  nodePort: null
+  resources:
+    limits:
+      cpu: 300m
+      memory: 512Mi
+    requests:
+      cpu: 150m
+      memory: 256Mi
+  env:
+    apiBaseUrl: http://travel-booking-system-backend:8080
+
+ingress:
+  enabled: true
+  className: nginx
+  host: travel-booking.local
+  tls:
+    enabled: false
+    secretName: ""
+
+persistence:
+  enabled: true
+  accessMode: ReadWriteOnce
+  size: 5Gi
+
+autoscaling:
+  backend:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 60
+  frontend:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 60

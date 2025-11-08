@@ -1,0 +1,50 @@
+# MySQL Service
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "travel-booking-system.mysqlName" . }}
+spec:
+  selector:
+    {{- include "travel-booking-system.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: mysql
+  ports:
+    - port: {{ .Values.mysql.service.port | default 3306 }}
+      targetPort: 3306
+  type: ClusterIP
+
+# Backend Service
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "travel-booking-system.backendName" . }}
+spec:
+  selector:
+    {{- include "travel-booking-system.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: backend
+  ports:
+    - port: {{ .Values.backend.port | default 8080 }}
+      targetPort: {{ .Values.backend.containerPort | default 8080 }}
+{{- if .Values.backend.nodePort }}
+      nodePort: {{ .Values.backend.nodePort }}
+{{- end }}
+  type: {{ if .Values.backend.nodePort }}NodePort{{ else }}ClusterIP{{ end }}
+
+# Frontend Service
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "travel-booking-system.frontendName" . }}
+spec:
+  selector:
+    {{- include "travel-booking-system.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: frontend
+  ports:
+    - port: {{ .Values.frontend.port | default 80 }}
+      targetPort: {{ .Values.frontend.containerPort | default 80 }}
+{{- if .Values.frontend.nodePort }}
+      nodePort: {{ .Values.frontend.nodePort }}
+{{- end }}
+  type: {{ if .Values.frontend.nodePort }}NodePort{{ else }}ClusterIP{{ end }}
